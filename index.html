@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Busway Power Distribution Simulation</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scenarios.js" defer></script>
+    <script src="scripts.js" defer></script>
+</head>
+<body>
+
+    <div class="simulation-shell">
+        <aside class="service-panel">
+            <div id="mode-label" class="mode-label playground">PLAYGROUND MODE</div>
+
+            <div class="service-section">
+                <div id="rack-op-label" class="rack-op-status normal">Normal Rack Operation Expected</div>
+                <button id="rack-op-btn" class="rack-op-btn">RACK POWERDOWN REQUEST</button>
+            </div>
+
+            <div class="service-section">
+                <div class="service-title">Scenarios</div>
+
+                <div class="scenario-mode-toggle">
+                    <button id="scenario-mode-simple-btn" class="scenario-mode-btn active">SIMPLE</button>
+                    <button id="scenario-mode-complex-btn" class="scenario-mode-btn">COMPLEX</button>
+                </div>
+
+                <div id="simple-scenario-panel" class="simple-scenario-panel">
+                    <button id="simulate-bad-battery" class="simple-fault-btn">UPS Battery</button>
+                    <button id="simulate-bad-mcdu" class="simple-fault-btn">mCDU</button>
+                    <button id="simulate-bad-jolt" class="simple-fault-btn">Jolt</button>
+                    <button id="simulate-bad-rack-battery" class="simple-fault-btn">Rack Battery</button>
+                    <button id="simulate-bad-rack-tray" class="simple-fault-btn">Battery Tray</button>
+                </div>
+
+                <div id="complex-scenario-panel" class="complex-scenario-panel">
+                    <button id="random-scenario-btn" class="scenario-btn">RANDOM SCENARIO</button>
+                </div>
+
+                <div id="scenario-status-block" class="scenario-status-block">
+                    <div id="scenario-name-label" class="scenario-name-label"></div>
+                    <div id="scenario-phase-label" class="scenario-phase-label"></div>
+                    <div id="scenario-desc-label" class="scenario-desc-label"></div>
+                    <button id="scenario-steps-btn" class="scenario-steps-btn">SHOW STEPS</button>
+                    <div id="scenario-steps-label" class="scenario-steps-label"></div>
+                </div>
+                <button id="scenario-complete-btn" class="scenario-complete-btn">SCENARIO COMPLETE</button>
+            </div>
+
+            <div class="service-section">
+                <div class="service-title">Spares</div>
+                <div class="service-tabs" role="tablist" aria-label="Spare part categories">
+                    <button class="service-tab active" type="button" data-service-tab="ups">UPS</button>
+                    <button class="service-tab" type="button" data-service-tab="mcdu">mCDU</button>
+                    <button class="service-tab" type="button" data-service-tab="rack">Rack</button>
+                </div>
+                <div class="service-tab-panel active" data-service-panel="ups">
+                    <div class="spare-battery-rack">
+                        <button class="spare-battery" draggable="true" data-spare-battery="new">Battery</button>
+                    </div>
+                </div>
+                <div class="service-tab-panel" data-service-panel="mcdu">
+                    <div class="spare-battery-rack">
+                        <button class="spare-mcdu" draggable="true" data-spare-mcdu="new">mCDU</button>
+                    </div>
+                </div>
+                <div class="service-tab-panel" data-service-panel="rack">
+                    <div class="spare-battery-rack">
+                        <button id="spare-jolt" class="spare-jolt" draggable="true">JOLT</button>
+                        <button id="spare-rack-tray" class="spare-rack-tray" draggable="true">TRAY</button>
+                        <button class="spare-rack-battery" draggable="true">Battery</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="service-section">
+                <div class="service-title">Remove Parts</div>
+                <div id="remove-parts-bin" class="service-drop-zone">DROP REMOVED PART</div>
+            </div>
+
+            <div id="service-status" class="service-status">Drag a bad UPS battery out, then drag in a new one.</div>
+        </aside>
+
+    <div class="one-line-diagram">
+
+        <div id="line-upper-to-lower" class="feeder-line"></div>
+        <div id="line-lower-to-mts" class="feeder-line"></div>
+        <div id="line-upper-to-bypass" class="feeder-line bypass-feed upper-feed"></div>
+        <div id="line-lower-to-bypass" class="feeder-line bypass-feed lower-feed"></div>
+        <div id="line-upper-to-rack" class="feeder-line"></div>
+        <div id="line-lower-to-rack" class="feeder-line"></div>
+        <div id="line-rack-mts-to-rack" class="feeder-line"></div>
+        <div id="line-mts-to-ups" class="feeder-line"></div>
+        <div id="line-ups-output-riser" class="feeder-line"></div>
+        <div id="line-ups-output-horizontal" class="feeder-line horizontal-line"></div>
+        <div id="line-ups-output-vertical" class="feeder-line"></div>
+        <div id="line-bypass-output-vertical" class="feeder-line"></div>
+        <div id="line-bypass-output-horizontal" class="feeder-line horizontal-line"></div>
+        <div id="line-bypass-output-drop" class="feeder-line"></div>
+        <div id="line-output-to-load-horizontal" class="feeder-line horizontal-line"></div>
+        <div id="line-output-to-load" class="feeder-line"></div>
+        <div id="line-cooling-return" class="liquid-line horizontal-line return-line"></div>
+        <div id="line-cooling-supply" class="liquid-line horizontal-line supply-line"></div>
+        <div id="line-process-return" class="process-line process-return"></div>
+        <div id="line-process-supply" class="process-line process-supply"></div>
+        <div id="line-process-return-branch" class="process-branch process-return"></div>
+        <div id="line-process-supply-branch" class="process-branch process-supply"></div>
+        <div id="label-cooling-return" class="loop-label rack-return-label">RACK RETURN <span id="rack-return-temp">85F</span></div>
+        <div id="label-cooling-supply" class="loop-label rack-supply-label">RACK SUPPLY <span id="rack-supply-temp">70F</span></div>
+        <div id="label-process-return" class="process-label process-return-label">PROCESS WATER RETURN <span id="process-return-temp">85F</span></div>
+        <div id="label-process-supply" class="process-label process-supply-label">PROCESS WATER SUPPLY <span id="process-supply-temp">70F</span></div>
+
+        <div class="busway-system-row">
+            <div class="busway-label">Upper Bus (1)</div>
+            <button id="bus-1-source" class="bus-source-toggle on">
+                <span>BUS 1</span>
+                <span id="bus-1-source-text" class="status-text">ON</span>
+            </button>
+            <div id="bus-1-bar" class="busway-bar live"></div>
+            <div id="disc-upper" class="disconnect-node closed">
+                <span>DISC 1</span>
+                <span id="upper-status-text" class="status-text">CLOSED</span>
+            </div>
+            <div id="disc-bypass-upper" class="disconnect-node bypass-disconnect closed">
+                <span>DISC 3</span>
+                <span id="bypass-upper-status-text" class="status-text">CLOSED</span>
+            </div>
+            <div id="disc-rack-upper" class="disconnect-node rack-disconnect closed">
+                <span>DISC 5</span>
+                <span id="rack-upper-status-text" class="status-text">CLOSED</span>
+            </div>
+        </div>
+
+        <div class="busway-system-row">
+            <div class="busway-label">Lower Bus (2)</div>
+            <button id="bus-2-source" class="bus-source-toggle on">
+                <span>BUS 2</span>
+                <span id="bus-2-source-text" class="status-text">ON</span>
+            </button>
+            <div id="bus-2-bar" class="busway-bar live"></div>
+            <div id="disc-lower" class="disconnect-node closed">
+                <span>DISC 2</span>
+                <span id="lower-status-text" class="status-text">CLOSED</span>
+            </div>
+            <div id="disc-bypass-lower" class="disconnect-node bypass-disconnect closed">
+                <span>DISC 4</span>
+                <span id="bypass-lower-status-text" class="status-text">CLOSED</span>
+            </div>
+            <div id="disc-rack-lower" class="disconnect-node rack-disconnect closed">
+                <span>DISC 6</span>
+                <span id="rack-lower-status-text" class="status-text">CLOSED</span>
+            </div>
+        </div>
+
+        <div class="center-track">
+
+            <div id="mts-housing" class="mts-container input-mts">
+                <div class="mts-title">INPUT MTS</div>
+                <div class="mts-switch-group" data-mts-group="input">
+                    <button class="mts-btn active" data-pos="UPPER">BUS 1</button>
+                    <button class="mts-btn" data-pos="OFF">OFF</button>
+                    <button class="mts-btn" data-pos="LOWER">BUS 2</button>
+                </div>
+            </div>
+
+            <div id="ups" class="ups-container online">
+                <div class="ups-label">UPS</div>
+                <div id="ups-status-text" class="ups-status">OUTPUT LIVE</div>
+                <div class="ups-output-row">
+                    <button id="ups-output-toggle" class="ups-output-toggle closed">OUTPUT CLOSED</button>
+                    <button id="replace-ups-btn" class="replace-ups-btn">REPLACE UPS</button>
+                </div>
+                <div id="ups-battery-bank" class="battery-bank">
+                    <button class="battery-module good" data-battery-index="0">B1</button>
+                    <button class="battery-module good" data-battery-index="1">B2</button>
+                    <button class="battery-module good" data-battery-index="2">B3</button>
+                    <button class="battery-module good" data-battery-index="3">B4</button>
+                </div>
+                <div id="ups-battery-text" class="ups-battery">BATT 4/4 40s</div>
+                <div id="ups-replacing-overlay" class="ups-replacing-overlay">
+                    <div id="ups-replacing-text" class="ups-replacing-text"></div>
+                    <div class="ups-replacing-spinner"></div>
+                </div>
+            </div>
+
+            <div id="output-mts-housing" class="mts-container output-mts">
+                <div class="mts-title">OUTPUT MTS</div>
+                <div class="mts-switch-group" data-mts-group="output">
+                    <button class="mts-btn active" data-pos="UPS">UPS</button>
+                    <button class="mts-btn" data-pos="OFF">OFF</button>
+                    <button class="mts-btn" data-pos="BYPASS">BYP</button>
+                </div>
+            </div>
+
+            <div id="bypass-mts-housing" class="mts-container bypass-mts">
+                <div class="mts-title">BYPASS MTS</div>
+                <div class="mts-switch-group" data-mts-group="bypass">
+                    <button class="mts-btn active" data-pos="UPPER">BUS 1</button>
+                    <button class="mts-btn" data-pos="OFF">OFF</button>
+                    <button class="mts-btn" data-pos="LOWER">BUS 2</button>
+                </div>
+            </div>
+
+            <div id="load" class="load-container online">
+                <div class="load-label">CDU</div>
+                <div id="mcdu-stack" class="mcdu-stack">
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="0"><span class="mcdu-label">mCDU 1</span><span class="mcdu-toggle">ON</span></button>
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="1"><span class="mcdu-label">mCDU 2</span><span class="mcdu-toggle">ON</span></button>
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="2"><span class="mcdu-label">mCDU 3</span><span class="mcdu-toggle">ON</span></button>
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="3"><span class="mcdu-label">mCDU 4</span><span class="mcdu-toggle">ON</span></button>
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="4"><span class="mcdu-label">mCDU 5</span><span class="mcdu-toggle">ON</span></button>
+                    <button class="mcdu-module good on" draggable="true" data-mcdu-index="5"><span class="mcdu-label">mCDU 6</span><span class="mcdu-toggle">ON</span></button>
+                </div>
+                <div class="cdu-thermal-panel">
+                    <div class="thermal-row warm">RACK HX <span id="cdu-rack-hx-temp">85F</span></div>
+                    <div class="thermal-row cool">PUMP OUT <span id="cdu-pump-temp">70F</span></div>
+                    <div class="thermal-row process">PROCESS HX <span id="cdu-process-hx-temp">70F to 85F</span></div>
+                </div>
+                <div id="load-status-text" class="load-status">CDU ONLINE 6/6</div>
+            </div>
+
+            <div id="rack-mts-housing" class="mts-container rack-mts">
+                <div class="mts-title">RACK MTS</div>
+                <div class="mts-switch-group" data-mts-group="rack">
+                    <button class="mts-btn active" data-pos="UPPER">BUS 1</button>
+                    <button class="mts-btn" data-pos="OFF">OFF</button>
+                    <button class="mts-btn" data-pos="LOWER">BUS 2</button>
+                </div>
+            </div>
+
+            <div id="server-rack" class="server-rack online">
+                <div class="rack-header">
+                    <div class="rack-title">SERVER RACK</div>
+                    <div id="server-rack-cooling-status" class="rack-status">SUPPLY 70F</div>
+                </div>
+                <div id="server-rack-status" class="rack-status rack-power-status">NORMAL POWER</div>
+                <div id="jolt" class="jolt-container good" draggable="true">
+                    <div class="rack-section-label">JOLT</div>
+                    <div class="rectifier-shelf">
+                        <div class="rectifier-module">R1</div>
+                        <div class="rectifier-module">R2</div>
+                        <div class="rectifier-module">R3</div>
+                        <div class="rectifier-module">R4</div>
+                        <div class="rectifier-module">R5</div>
+                    </div>
+                </div>
+                <div class="server-trays">
+                    <div class="server-tray">SERVER TRAY 1</div>
+                    <div class="server-tray">SERVER TRAY 2</div>
+                    <div class="server-tray">SERVER TRAY 3</div>
+                    <div class="server-tray">SERVER TRAY 4</div>
+                    <div class="server-tray">SERVER TRAY 5</div>
+                </div>
+                <div id="rack-battery-tray" class="rack-battery-tray-container good" draggable="true">
+                    <div class="rack-tray-header">
+                        <div class="rack-section-label">BATTERY TRAY</div>
+                        <span id="rack-tray-output-toggle" class="rack-tray-toggle">ON</span>
+                    </div>
+                    <div class="rack-battery-tray">
+                        <div class="rack-battery" draggable="true" data-rack-battery-index="0">B1</div>
+                        <div class="rack-battery" draggable="true" data-rack-battery-index="1">B2</div>
+                        <div class="rack-battery" draggable="true" data-rack-battery-index="2">B3</div>
+                        <div class="rack-battery" draggable="true" data-rack-battery-index="3">B4</div>
+                        <div class="rack-battery" draggable="true" data-rack-battery-index="4">B5</div>
+                    </div>
+                </div>
+                <div id="rack-battery-text" class="rack-battery-status">BATTERY 5s</div>
+                <div id="rack-failure-overlay" class="rack-failure-overlay" aria-hidden="true">
+                    <div class="rack-failure-title">CATASTROPHIC FAILURE</div>
+                    <div class="rack-failure-copy">Rack supply reached 85F. Server equipment failed.</div>
+                    <button id="reset-simulation" class="reset-button">RESET RACK</button>
+                </div>
+            </div>
+            
+        </div>
+
+    </div>
+    </div>
+
+    <div id="scenario-modal" class="scenario-modal" aria-hidden="true">
+        <div id="scenario-modal-box" class="scenario-modal-box">
+            <div id="scenario-modal-eyebrow" class="scenario-modal-eyebrow">SCENARIO RESULT</div>
+            <div id="scenario-modal-title" class="scenario-modal-title"></div>
+            <div id="scenario-modal-body" class="scenario-modal-body"></div>
+            <button id="scenario-modal-close" class="scenario-modal-close">CLOSE</button>
+        </div>
+    </div>
+
+    <div id="incident-modal" class="incident-modal" aria-hidden="true">
+        <div class="incident-modal-box">
+            <div id="incident-modal-eyebrow" class="incident-modal-eyebrow">SYSTEM ALARM</div>
+            <div id="incident-modal-title" class="incident-modal-title"></div>
+            <div id="incident-modal-body" class="incident-modal-body"></div>
+            <div id="incident-modal-time" class="incident-modal-time"></div>
+            <button id="incident-modal-ack" class="incident-modal-ack">RESET RACK</button>
+        </div>
+    </div>
+
+    <div id="corner-alert" class="corner-alert" aria-live="polite">
+        <div class="corner-alert-inner">
+            <div id="corner-alert-title" class="corner-alert-title"></div>
+            <div id="corner-alert-body" class="corner-alert-body"></div>
+        </div>
+        <button id="corner-alert-close" class="corner-alert-close">✕</button>
+    </div>
+
+    <div id="alert-msg" class="transition-alert">MECHANICAL TRANSIT: FORCING BREAK BEFORE MAKE...</div>
+
+</body>
+</html>
